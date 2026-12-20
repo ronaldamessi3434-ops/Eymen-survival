@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EYMEN SURVIVAL</title>
+<style>
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial}
+#info{position:fixed;top:12px;left:12px;color:white;background:#172b20cc;padding:12px;border-radius:10px}
+#controls{position:fixed;bottom:25px;left:0;right:0;display:flex;justify-content:center;gap:12px}
+button{font-size:23px;padding:15px 20px;border:0;border-radius:14px;background:#263b2c;color:white}
+</style>
+</head>
+<body>
+<div id="info"><b>EYMEN SURVIVAL</b><br>Köyde hayatta kal!<br><span id="status">Yükleniyor...</span></div>
+<div id="controls">
+<button onclick="move(0,1)">⬆️</button>
+<button onclick="move(-1,0)">⬅️</button>
+<button onclick="move(0,-1)">⬇️</button>
+<button onclick="move(1,0)">➡️</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);
+scene.fog=new THREE.Fog(0x87ceeb,35,100);
+
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x526b39,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(20,30,10);
+scene.add(sun);
+
+const ground=new THREE.Mesh(
+new THREE.PlaneGeometry(200,200),
+new THREE.MeshStandardMaterial({color:0x568b3e})
+);
+ground.rotation.x=-Math.PI/2;
+scene.add(ground);
+
+function box(x,y,z,w,h,d,color){
+const m=new THREE.Mesh(
+new THREE.BoxGeometry(w,h,d),
+new THREE.MeshStandardMaterial({color})
+);
+m.position.set(x,y,z);scene.add(m);return m;
+}
+
+// Köy yolu
+box(0,0.02,0,9,0.05,120,0xb7a17c);
+box(0,0.03,0,120,0.05,7,0xb7a17c);
+
+// Evler
+function house(x,z){
+box(x,1.5,z,5,3,5,0xd8c29b);
+const roof=new THREE.Mesh(
+new THREE.ConeGeometry(4,2.5,4),
+new THREE.MeshStandardMaterial({color:0x873d2b})
+);
+roof.position.set(x,4.1,z);
+roof.rotation.y=Math.PI/4;
+scene.add(roof);
+box(x,1,z-2.55,1.2,2,0x58351e);
+}
+house(-10,-10);house(11,-12);
+house(-12,12);house(12,13);
+house(-22,0);house(22,0);
+
+// Ağaçlar
+function tree(x,z){
+const trunk=new THREE.Mesh(
+new THREE.CylinderGeometry(.3,.4,2,8),
+new THREE.MeshStandardMaterial({color:0x68401f})
+);
+trunk.position.set(x,1,z);scene.add(trunk);
+const leaves=new THREE.Mesh(
+new THREE.SphereGeometry(1.8,8,8),
+new THREE.MeshStandardMaterial({color:0x23652b})
+);
+leaves.position.set(x,3,z);scene.add(leaves);
+}
+for(let i=0;i<45;i++){
+let x=(Math.random()-.5)*85;
+let z=(Math.random()-.5)*85;
+if(Math.abs(x)>17 || Math.abs(z)>20)tree(x,z);
+}
+
+// Oyuncu
+const player=new THREE.Group();
+const body=new THREE.Mesh(
+new THREE.BoxGeometry(.8,1.3,.45),
+new THREE.MeshStandardMaterial({color:0x315b83})
+);
+body.position.y=1.35;player.add(body);
+const head=new THREE.Mesh(
+new THREE.SphereGeometry(.38,16,16),
+new THREE.MeshStandardMaterial({color:0xd6a078})
+);
+head.position.y=2.25;player.add(head);
+scene.add(player);
+player.position.set(0,0,4);
+
+camera.position.set(0,5,11);
+camera.lookAt(player.position);
+
+function move(x,z){
+player.position.x+=x*1.5;
+player.position.z+=z*1.5;
+player.position.x=Math.max(-45,Math.min(45,player.position.x));
+player.position.z=Math.max(-45,Math.min(45,player.position.z));
+if(x||z)player.rotation.y=Math.atan2(x,z);
+}
+
+document.getElementById("status").textContent="Köy hazır!";
+
+function animate(){
+requestAnimationFrame(animate);
+const target=new THREE.Vector3(
+player.position.x,
+player.position.y+4,
+player.position.z+8
+);
+camera.position.lerp(target,.08);
+camera.lookAt(player.position.x,player.position.y+1,player.position.z);
+renderer.render(scene,camera);
+}
+animate();
+
+addEventListener("resize",()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
